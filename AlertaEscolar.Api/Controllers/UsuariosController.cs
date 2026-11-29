@@ -1,4 +1,5 @@
-﻿using AlertaEscolar.Api.Data;
+﻿
+using AlertaEscolar.Api.Data;
 using AlertaEscolar.Shared.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +9,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Net.Mail;
 
 namespace AlertaEscolar.Api.Controllers
 {
@@ -27,11 +30,34 @@ namespace AlertaEscolar.Api.Controllers
             _configuration = configuration;
         }
 
+        // VERIFICAR ADMINISTRADOR ACTIVO
+        private async Task<bool> EsAdministradorActivoAsync()
+        {
+            string? identificador =
+                User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(identificador, out int usuarioId) ||
+                usuarioId <= 0)
+            {
+                return false;
+            }
+
+            return await _context.Usuarios.AnyAsync(u =>
+                u.Id == usuarioId &&
+                u.Activo &&
+                u.Rol == "Administrador");
+        }
+
         // CONSULTAR TODOS LOS USUARIOS
         [Authorize(Roles = "Administrador")]
         [HttpGet]
         public async Task<IActionResult> ObtenerUsuarios()
         {
+            if (!await EsAdministradorActivoAsync())
+            {
+                return Forbid();
+            }
+
             var usuarios = await _context.Usuarios
                 .AsNoTracking()
                 .OrderBy(u => u.Id)
@@ -54,20 +80,37 @@ namespace AlertaEscolar.Api.Controllers
         public async Task<IActionResult> Registrar(
             [FromBody] RegistrarUsuarioRequest solicitud)
         {
+            if (!await EsAdministradorActivoAsync())
+            {
+                return Forbid();
+            }
+
             if (solicitud == null ||
                 string.IsNullOrWhiteSpace(solicitud.Nombre) ||
                 string.IsNullOrWhiteSpace(solicitud.Correo) ||
                 string.IsNullOrWhiteSpace(solicitud.Password) ||
-                solicitud.Password.Length < 12)
+                solicitud.Password.Length < 12 ||
+                solicitud.Password.Length > 256)
             {
                 return BadRequest(
                     "Nombre, correo y contraseña son obligatorios. " +
-                    "La contraseña debe tener al menos 12 caracteres.");
+                    "La contraseña debe tener entre 12 y 256 caracteres.");
             }
+
+            string nombre = solicitud.Nombre.Trim();
 
             string correo = solicitud.Correo
                 .Trim()
                 .ToLowerInvariant();
+
+            if (nombre.Length > 150 ||
+                correo.Length > 254 ||
+                !MailAddress.TryCreate(correo, out var direccion) ||
+                direccion.Address != correo)
+            {
+                return BadRequest(
+                    "El nombre o el correo electrónico no son válidos.");
+            }
 
             bool existe = await _context.Usuarios
                 .AnyAsync(u => u.Correo == correo);
@@ -79,7 +122,7 @@ namespace AlertaEscolar.Api.Controllers
 
             var usuario = new Usuario
             {
-                Nombre = solicitud.Nombre.Trim(),
+                Nombre = nombre,
                 Correo = correo,
                 Rol = "Encargado de Convivencia Escolar",
                 Activo = true
@@ -91,6 +134,7 @@ namespace AlertaEscolar.Api.Controllers
                     solicitud.Password);
 
             _context.Usuarios.Add(usuario);
+
             await _context.SaveChangesAsync();
 
             return StatusCode(201, new
@@ -103,6 +147,8 @@ namespace AlertaEscolar.Api.Controllers
         }
 
         // INICIAR SESION Y GENERAR TOKEN JWT
+        [AllowAnonymous]
+        [EnableRateLimiting("login")]
         [HttpPost("login")]
         public async Task<IActionResult> Login(
             [FromBody] LoginUsuarioRequest solicitud)
@@ -118,6 +164,13 @@ namespace AlertaEscolar.Api.Controllers
             string correo = solicitud.Correo
                 .Trim()
                 .ToLowerInvariant();
+
+            if (correo.Length > 254 ||
+                solicitud.Password.Length > 256)
+            {
+                return Unauthorized(
+                    "Correo o contraseña incorrectos.");
+            }
 
             var usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u => u.Correo == correo);
@@ -138,6 +191,18 @@ namespace AlertaEscolar.Api.Controllers
             {
                 return Unauthorized(
                     "Correo o contraseña incorrectos.");
+            }
+
+            // ACTUALIZAR HASH SI ES NECESARIO
+            if (resultado ==
+                PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                usuario.PasswordHash =
+                    _passwordHasher.HashPassword(
+                        usuario,
+                        solicitud.Password);
+
+                await _context.SaveChangesAsync();
             }
 
             // OBTENER CONFIGURACION JWT

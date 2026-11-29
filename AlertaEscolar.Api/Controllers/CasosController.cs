@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using AlertaEscolar.Api.Data;
 using AlertaEscolar.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace AlertaEscolar.Api.Controllers
 {
@@ -19,11 +21,36 @@ namespace AlertaEscolar.Api.Controllers
             _context = context;
         }
 
+        // OBTENER EL USUARIO AUTENTICADO
+        private async Task<int?> ObtenerUsuarioAutenticadoAsync()
+        {
+            string? identificador =
+                User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(identificador, out int usuarioId) ||
+                usuarioId <= 0)
+            {
+                return null;
+            }
+
+            bool usuarioActivo = await _context.Usuarios
+                .AnyAsync(u => u.Id == usuarioId && u.Activo);
+
+            return usuarioActivo ? usuarioId : null;
+        }
+
         // CONSULTAR TODOS LOS CASOS
         [HttpGet]
         public async Task<ActionResult<List<Caso>>> ObtenerCasos()
         {
-            var casos = await _context.Casos.ToListAsync();
+            if (await ObtenerUsuarioAutenticadoAsync() == null)
+            {
+                return Forbid();
+            }
+
+            var casos = await _context.Casos
+                .AsNoTracking()
+                .ToListAsync();
 
             return Ok(casos);
         }
@@ -32,6 +59,11 @@ namespace AlertaEscolar.Api.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Caso>> ObtenerCaso(int id)
         {
+            if (await ObtenerUsuarioAutenticadoAsync() == null)
+            {
+                return Forbid();
+            }
+
             var caso = await _context.Casos.FindAsync(id);
 
             if (caso == null)
@@ -47,6 +79,14 @@ namespace AlertaEscolar.Api.Controllers
         public async Task<ActionResult<Caso>> RegistrarCaso(
             Caso nuevoCaso)
         {
+            int? usuarioId =
+                await ObtenerUsuarioAutenticadoAsync();
+
+            if (usuarioId == null)
+            {
+                return Forbid();
+            }
+
             if (string.IsNullOrWhiteSpace(nuevoCaso.Titulo) ||
                 string.IsNullOrWhiteSpace(nuevoCaso.Descripcion))
             {
@@ -54,9 +94,23 @@ namespace AlertaEscolar.Api.Controllers
                     "El título y la descripción son obligatorios.");
             }
 
+            nuevoCaso.Titulo = nuevoCaso.Titulo.Trim();
+            nuevoCaso.Descripcion = nuevoCaso.Descripcion.Trim();
+
+            if (nuevoCaso.Titulo.Length > 150 ||
+                nuevoCaso.Descripcion.Length > 2000)
+            {
+                return BadRequest(
+                    "El título admite hasta 150 caracteres y " +
+                    "la descripción hasta 2000 caracteres.");
+            }
+
             nuevoCaso.Id = 0;
             nuevoCaso.FechaRegistro = DateTime.UtcNow;
             nuevoCaso.Estado = "Pendiente";
+
+            // IDENTIFICAR AL RESPONSABLE MEDIANTE JWT
+            nuevoCaso.UsuarioResponsableId = usuarioId.Value;
 
             _context.Casos.Add(nuevoCaso);
 
@@ -74,6 +128,14 @@ namespace AlertaEscolar.Api.Controllers
             int id,
             [FromBody] ActualizarEstadoRequest solicitud)
         {
+            int? usuarioId =
+                await ObtenerUsuarioAutenticadoAsync();
+
+            if (usuarioId == null)
+            {
+                return Forbid();
+            }
+
             var caso = await _context.Casos.FindAsync(id);
 
             if (caso == null)
@@ -93,18 +155,24 @@ namespace AlertaEscolar.Api.Controllers
                 !estadosPermitidos.Contains(solicitud.Estado))
             {
                 return BadRequest(
-                    "Estado no válido. Utilice Pendiente, En seguimiento o Cerrado.");
+                    "Estado no válido. Utilice Pendiente, " +
+                    "En seguimiento o Cerrado.");
+            }
+
+            if (caso.Estado == solicitud.Estado)
+            {
+                return Ok(caso);
             }
 
             string estadoAnterior = caso.Estado;
 
             caso.Estado = solicitud.Estado;
 
-            // GUARDAR EL CAMBIO EN EL HISTORIAL
+            // REGISTRAR AL USUARIO QUE REALIZA LA ACCION
             var historial = new HistorialCaso
             {
                 CasoId = caso.Id,
-                UsuarioId = caso.UsuarioResponsableId,
+                UsuarioId = usuarioId.Value,
                 Fecha = DateTime.UtcNow,
                 DescripcionAccion =
                     $"Cambio de estado: {estadoAnterior} a {solicitud.Estado}",
@@ -123,6 +191,11 @@ namespace AlertaEscolar.Api.Controllers
         public async Task<ActionResult<List<HistorialCaso>>>
             ObtenerHistorial(int id)
         {
+            if (await ObtenerUsuarioAutenticadoAsync() == null)
+            {
+                return Forbid();
+            }
+
             var caso = await _context.Casos.FindAsync(id);
 
             if (caso == null)
@@ -131,6 +204,7 @@ namespace AlertaEscolar.Api.Controllers
             }
 
             var historial = await _context.HistorialCasos
+                .AsNoTracking()
                 .Where(h => h.CasoId == id)
                 .OrderBy(h => h.Fecha)
                 .ToListAsync();
@@ -138,11 +212,16 @@ namespace AlertaEscolar.Api.Controllers
             return Ok(historial);
         }
 
-        // CONSULTAR EL HISTORIAL GENERAL DE TODOS LOS CASOS
+        // CONSULTAR EL HISTORIAL GENERAL
         [HttpGet("historial")]
         public async Task<ActionResult<List<HistorialCaso>>>
             ObtenerHistorialGeneral()
         {
+            if (await ObtenerUsuarioAutenticadoAsync() == null)
+            {
+                return Forbid();
+            }
+
             var historial = await _context.HistorialCasos
                 .AsNoTracking()
                 .OrderByDescending(h => h.Fecha)
