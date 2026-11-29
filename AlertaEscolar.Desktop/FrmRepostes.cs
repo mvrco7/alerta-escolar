@@ -79,8 +79,7 @@ namespace AlertaEscolar.Desktop
             {
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Get,
-                    "https://localhost:7299/api/casos");
-
+                    ApiConfig.ObtenerUrl("api/casos"));
                 solicitud.Headers.Authorization =
                     new AuthenticationHeaderValue(
                         "Bearer",

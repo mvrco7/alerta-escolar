@@ -37,7 +37,7 @@ namespace AlertaEscolar.Desktop
             try
             {
                 string url =
-                    "https://localhost:7299/api/casos/historial";
+                    ApiConfig.ObtenerUrl("api/casos/historial");
 
                 using var solicitud =
                     new HttpRequestMessage(HttpMethod.Get, url);

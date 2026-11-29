@@ -50,8 +50,7 @@ namespace AlertaEscolar.Desktop
 
             try
             {
-                string url = $"https://localhost:7299/api/casos/{casoSeleccionado.Id}/historial";
-
+                string url = ApiConfig.ObtenerUrl($"api/casos/{casoSeleccionado.Id}/historial");
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Get, url);
 
@@ -221,8 +220,7 @@ namespace AlertaEscolar.Desktop
 
             try
             {
-                string url = $"https://localhost:7299/api/casos/{casoSeleccionado.Id}/estado";
-
+                string url = ApiConfig.ObtenerUrl($"api/casos/{casoSeleccionado.Id}/estado");
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Put, url);
 

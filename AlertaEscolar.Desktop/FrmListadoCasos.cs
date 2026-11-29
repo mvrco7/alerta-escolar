@@ -42,7 +42,7 @@ namespace AlertaEscolar.Desktop
                 // PREPARAR SOLICITUD GET
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Get,
-                    "https://localhost:7299/api/casos");
+                    ApiConfig.ObtenerUrl("api/casos"));
 
                 // AGREGAR TOKEN JWT
                 solicitud.Headers.Authorization =

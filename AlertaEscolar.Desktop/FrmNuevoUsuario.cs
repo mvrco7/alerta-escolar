@@ -154,8 +154,7 @@ namespace AlertaEscolar.Desktop
 
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Post,
-                    "https://localhost:7299/api/usuarios/registrar");
-
+                        ApiConfig.ObtenerUrl("api/usuarios/registrar"));
                 solicitud.Headers.Authorization =
                     new AuthenticationHeaderValue(
                         "Bearer",

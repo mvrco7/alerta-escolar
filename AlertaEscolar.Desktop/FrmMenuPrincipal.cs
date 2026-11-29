@@ -36,7 +36,7 @@ namespace AlertaEscolar.Desktop
                 using HttpClient cliente = new HttpClient
                 {
                     BaseAddress =
-                        new Uri("https://localhost:7299/")
+                        ApiConfig.BaseAddress
                 };
 
                 cliente.DefaultRequestHeaders.Authorization =

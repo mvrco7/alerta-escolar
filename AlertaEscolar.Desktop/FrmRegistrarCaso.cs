@@ -81,7 +81,7 @@ namespace AlertaEscolar.Desktop
                 // PREPARAR SOLICITUD AUTORIZADA
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Post,
-                    "https://localhost:7299/api/casos");
+                    ApiConfig.ObtenerUrl("api/casos"));
 
                 solicitud.Headers.Authorization =
                     new AuthenticationHeaderValue(

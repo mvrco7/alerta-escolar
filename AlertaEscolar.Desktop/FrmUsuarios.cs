@@ -54,8 +54,7 @@ namespace AlertaEscolar.Desktop
 
             try
             {
-                string url = "https://localhost:7299/api/usuarios";
-
+                string url = ApiConfig.ObtenerUrl("api/usuarios");
                 using var solicitud = new HttpRequestMessage(
                     HttpMethod.Get, url);
 

@@ -43,7 +43,7 @@ namespace AlertaEscolar.Desktop
             {
                 using HttpClient cliente = new HttpClient
                 {
-                    BaseAddress = new Uri("https://localhost:7299/")
+                    BaseAddress = ApiConfig.BaseAddress
                 };
 
                 var datos = new
