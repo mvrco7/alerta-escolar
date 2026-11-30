@@ -85,26 +85,27 @@ namespace AlertaEscolar.Desktop
                 // MOSTRAR CASOS EN LA TABLA
                 dgvCasos.DataSource = null;
                 dgvCasos.DataSource = casos ?? new List<Caso>();
-                // PERSONALIZAR ENCABEZADOS DE LA TABLA
-                dgvCasos.Columns["Id"].HeaderText = "N° Caso";
-                dgvCasos.Columns["Titulo"].HeaderText = "Título";
-                dgvCasos.Columns["Descripcion"].HeaderText = "Descripción";
-                dgvCasos.Columns["FechaRegistro"].HeaderText = "Fecha de registro";
-                dgvCasos.Columns["Estado"].HeaderText = "Estado";
-                dgvCasos.Columns["UsuarioResponsableId"].HeaderText = "Responsable";
 
+                // PERSONALIZAR ENCABEZADOS DE LA TABLA
+                ConfigurarColumna("Id", "N° Caso");
+                ConfigurarColumna("Titulo", "Título");
+                ConfigurarColumna("Descripcion", "Descripción");
+                ConfigurarColumna("FechaRegistro", "Fecha de registro");
+                ConfigurarColumna("Estado", "Estado");
+                ConfigurarColumna("UsuarioResponsableId", "Responsable");
 
                 // CONFIGURAR FORMATO DE FECHA
-                if (dgvCasos.Columns["FechaRegistro"] != null)
+                if (dgvCasos.Columns["FechaRegistro"]
+                    is DataGridViewColumn columnaFecha)
                 {
-                    dgvCasos.Columns["FechaRegistro"]
-                        .DefaultCellStyle.Format = "dd-MM-yyyy HH:mm";
+                    columnaFecha.DefaultCellStyle.Format =
+                        "dd-MM-yyyy HH:mm";
                 }
             }
             catch (HttpRequestException)
             {
                 MessageBox.Show(
-                    "No se pudo conectar con la API. Verifique que esté ejecutándose.",
+                    "No se pudo conectar con la API remota. Verifique su conexión a Internet.",
                     "Alerta Escolar",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -127,19 +128,14 @@ namespace AlertaEscolar.Desktop
             }
         }
 
-        // BOTÓN ACTUALIZAR
-        private async void btnActualizar_Click(
-            object sender, EventArgs e)
+        // CONFIGURAR ENCABEZADOS DE FORMA SEGURA
+        private void ConfigurarColumna(
+            string nombre, string encabezado)
         {
-            btnActualizar.Enabled = false;
-
-            try
+            if (dgvCasos.Columns[nombre]
+                is DataGridViewColumn columna)
             {
-                await CargarCasosAsync();
-            }
-            finally
-            {
-                btnActualizar.Enabled = true;
+                columna.HeaderText = encabezado;
             }
         }
 
@@ -147,7 +143,8 @@ namespace AlertaEscolar.Desktop
         private async void FrmListadoCasos_Shown(
             object sender, EventArgs e)
         {
-            btnActualizar.Enabled = false;
+            btnVerDetalle.Enabled = false;
+            btnVolver.Enabled = false;
 
             try
             {
@@ -155,10 +152,12 @@ namespace AlertaEscolar.Desktop
             }
             finally
             {
-                btnActualizar.Enabled = true;
+                btnVerDetalle.Enabled = true;
+                btnVolver.Enabled = true;
             }
         }
 
+        // APLICAR COLORES SEGÚN EL ESTADO
         private void dgvCasos_CellFormatting(
             object sender, DataGridViewCellFormattingEventArgs e)
         {
@@ -201,14 +200,15 @@ namespace AlertaEscolar.Desktop
             }
         }
 
-
+        // BOTÓN VOLVER AL MENÚ
         private void btnVolver_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
-
-        private async void btnVerDetalle_Click(object sender, EventArgs e)
+        // BOTÓN VER DETALLES
+        private async void btnVerDetalle_Click(
+            object sender, EventArgs e)
         {
             if (dgvCasos.CurrentRow?.DataBoundItem is not Caso caso)
             {
@@ -222,21 +222,29 @@ namespace AlertaEscolar.Desktop
             }
 
             btnVerDetalle.Enabled = false;
+            btnVolver.Enabled = false;
 
             try
             {
-                using (FrmDetalleCaso formulario = new FrmDetalleCaso(caso))
+                using (FrmDetalleCaso formulario =
+                    new FrmDetalleCaso(caso))
                 {
                     formulario.ShowDialog(this);
                 }
 
+                // ACTUALIZAR AUTOMÁTICAMENTE EL LISTADO
                 await CargarCasosAsync();
             }
             finally
             {
                 btnVerDetalle.Enabled = true;
+                btnVolver.Enabled = true;
             }
         }
 
+        private void FrmListadoCasos_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

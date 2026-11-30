@@ -30,7 +30,6 @@
         {
             lblTitulo = new Label();
             dgvCasos = new DataGridView();
-            btnActualizar = new Button();
             btnVolver = new Button();
             btnVerDetalle = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvCasos).BeginInit();
@@ -44,7 +43,7 @@
             lblTitulo.ForeColor = Color.MidnightBlue;
             lblTitulo.Location = new Point(30, 25);
             lblTitulo.Name = "lblTitulo";
-            lblTitulo.Size = new Size(245, 41);
+            lblTitulo.Size = new Size(200, 32);
             lblTitulo.TabIndex = 0;
             lblTitulo.Text = "Listado de casos";
             // 
@@ -66,21 +65,6 @@
             dgvCasos.TabIndex = 1;
             dgvCasos.CellFormatting += dgvCasos_CellFormatting;
             // 
-            // btnActualizar
-            // 
-            btnActualizar.BackColor = Color.SteelBlue;
-            btnActualizar.Cursor = Cursors.Hand;
-            btnActualizar.FlatStyle = FlatStyle.Flat;
-            btnActualizar.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnActualizar.ForeColor = Color.White;
-            btnActualizar.Location = new Point(790, 525);
-            btnActualizar.Name = "btnActualizar";
-            btnActualizar.Size = new Size(160, 45);
-            btnActualizar.TabIndex = 2;
-            btnActualizar.Text = "Actualizar";
-            btnActualizar.UseVisualStyleBackColor = false;
-            btnActualizar.Click += btnActualizar_Click;
-            // 
             // btnVolver
             // 
             btnVolver.BackColor = Color.Gainsboro;
@@ -88,7 +72,7 @@
             btnVolver.FlatStyle = FlatStyle.Flat;
             btnVolver.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnVolver.ForeColor = Color.Black;
-            btnVolver.Location = new Point(610, 525);
+            btnVolver.Location = new Point(790, 525);
             btnVolver.Name = "btnVolver";
             btnVolver.Size = new Size(160, 45);
             btnVolver.TabIndex = 3;
@@ -103,7 +87,7 @@
             btnVerDetalle.FlatStyle = FlatStyle.Flat;
             btnVerDetalle.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnVerDetalle.ForeColor = SystemColors.HighlightText;
-            btnVerDetalle.Location = new Point(430, 525);
+            btnVerDetalle.Location = new Point(610, 525);
             btnVerDetalle.Name = "btnVerDetalle";
             btnVerDetalle.Size = new Size(160, 45);
             btnVerDetalle.TabIndex = 4;
@@ -113,13 +97,12 @@
             // 
             // FrmListadoCasos
             // 
-            AutoScaleDimensions = new SizeF(9F, 23F);
+            AutoScaleDimensions = new SizeF(8F, 19F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
-            ClientSize = new Size(1105, 693);
+            ClientSize = new Size(1105, 602);
             Controls.Add(btnVerDetalle);
             Controls.Add(btnVolver);
-            Controls.Add(btnActualizar);
             Controls.Add(dgvCasos);
             Controls.Add(lblTitulo);
             Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -128,6 +111,7 @@
             Name = "FrmListadoCasos";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Alerta Escolar - Listado de casos";
+            Load += FrmListadoCasos_Load;
             Shown += FrmListadoCasos_Shown;
             ((System.ComponentModel.ISupportInitialize)dgvCasos).EndInit();
             ResumeLayout(false);
@@ -138,7 +122,6 @@
 
         private Label lblTitulo;
         private DataGridView dgvCasos;
-        private Button btnActualizar;
         private Button btnVolver;
         private Button btnVerDetalle;
     }
