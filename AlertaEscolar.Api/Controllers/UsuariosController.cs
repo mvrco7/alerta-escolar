@@ -11,6 +11,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Net.Mail;
+using System.Data;
 
 namespace AlertaEscolar.Api.Controllers
 {
@@ -144,6 +145,114 @@ namespace AlertaEscolar.Api.Controllers
                 usuario.Correo,
                 usuario.Rol
             });
+        }
+
+        // ELIMINACION LOGICA DE UN USUARIO
+        [Authorize(Roles = "Administrador")]
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> EliminarUsuario(int id)
+        {
+            if (id <= 0)
+            {
+                return BadRequest(
+                    "El identificador del usuario no es válido.");
+            }
+
+            // OBTENER IDENTIDAD DEL ADMINISTRADOR
+            string? identificador =
+                User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(
+                    identificador, out int administradorId))
+            {
+                return Unauthorized();
+            }
+
+            // IMPEDIR LA ELIMINACION DE LA PROPIA CUENTA
+            if (id == administradorId)
+            {
+                return BadRequest(
+                    "No puede eliminar su propia cuenta.");
+            }
+
+            try
+            {
+                // PROTEGER OPERACIONES SIMULTANEAS
+                await using var transaccion =
+                    await _context.Database.BeginTransactionAsync(
+                        IsolationLevel.Serializable);
+
+                // VERIFICAR ADMINISTRADOR ACTIVO
+                if (!await EsAdministradorActivoAsync())
+                {
+                    return Forbid();
+                }
+
+                // BUSCAR USUARIO SELECCIONADO
+                var usuario = await _context.Usuarios
+                    .FirstOrDefaultAsync(u => u.Id == id);
+
+                if (usuario == null)
+                {
+                    return NotFound(
+                        "El usuario seleccionado no existe.");
+                }
+
+                // VERIFICAR ESTADO ACTUAL
+                if (!usuario.Activo)
+                {
+                    return Conflict(
+                        "El usuario ya se encuentra inactivo.");
+                }
+
+                // PROTEGER AL ULTIMO ADMINISTRADOR ACTIVO
+                if (usuario.Rol == "Administrador")
+                {
+                    int administradoresActivos =
+                        await _context.Usuarios.CountAsync(u =>
+                            u.Activo &&
+                            u.Rol == "Administrador");
+
+                    if (administradoresActivos <= 1)
+                    {
+                        return Conflict(
+                            "No puede eliminar al último " +
+                            "administrador activo.");
+                    }
+                }
+
+                // DESACTIVAR SIN BORRAR EL REGISTRO
+                usuario.Activo = false;
+
+                await _context.SaveChangesAsync();
+
+                await transaccion.CommitAsync();
+
+                return Ok(new
+                {
+                    Mensaje = "Usuario eliminado correctamente.",
+                    usuario.Id,
+                    usuario.Nombre,
+                    usuario.Activo
+                });
+            }
+            catch (Exception ex) when (
+                ex is Npgsql.PostgresException
+                {
+                    SqlState: "40001"
+                } ||
+                ex is DbUpdateException
+                {
+                    InnerException: Npgsql.PostgresException
+                    {
+                        SqlState: "40001"
+                    }
+                })
+            {
+                return Conflict(
+                    "Se produjo una modificación simultánea. " +
+                    "Actualice el listado e inténtelo nuevamente.");
+            }
         }
 
         // INICIAR SESION Y GENERAR TOKEN JWT

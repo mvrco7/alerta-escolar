@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -63,6 +64,81 @@ builder.Services
 
                 ClockSkew = TimeSpan.FromMinutes(1)
             };
+
+        // VERIFICAR QUE EL USUARIO CONTINUA ACTIVO
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                // OBTENER IDENTIDAD DEL TOKEN
+                string? identificador = contexto.Principal?
+                    .FindFirstValue(ClaimTypes.NameIdentifier);
+
+                string? rolToken = contexto.Principal?
+                    .FindFirstValue(ClaimTypes.Role);
+
+                // VALIDAR IDENTIDAD Y ROL
+                if (!int.TryParse(
+                        identificador, out int usuarioId) ||
+                    usuarioId <= 0 ||
+                    string.IsNullOrWhiteSpace(rolToken))
+                {
+                    contexto.Fail(
+                        "La identidad del usuario no es válida.");
+
+                    return;
+                }
+
+                // OBTENER CONTEXTO DE POSTGRESQL
+                var dbContext = contexto.HttpContext
+                    .RequestServices
+                    .GetRequiredService<
+                        AlertaEscolarPostgreSqlDbContext>();
+
+                try
+                {
+                    // COMPROBAR ESTADO Y ROL ACTUAL
+                    bool usuarioAutorizado =
+                        await dbContext.Usuarios
+                            .AsNoTracking()
+                            .AnyAsync(
+                                u => u.Id == usuarioId &&
+                                     u.Activo &&
+                                     u.Rol == rolToken,
+                                contexto.HttpContext.RequestAborted);
+
+                    if (!usuarioAutorizado)
+                    {
+                        contexto.Fail(
+                            "El usuario está inactivo, no existe " +
+                            "o sus permisos han cambiado.");
+                    }
+                }
+                catch (OperationCanceledException)
+                    when (contexto.HttpContext
+                        .RequestAborted.IsCancellationRequested)
+                {
+                    contexto.Fail(
+                        "La solicitud fue cancelada.");
+                }
+                catch (Exception ex)
+                {
+                    // REGISTRAR ERROR SIN EXPONERLO AL CLIENTE
+                    var logger = contexto.HttpContext
+                        .RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("ValidacionJWT");
+
+                    logger.LogError(
+                        ex,
+                        "No se pudo verificar el estado del usuario.");
+
+                    // DENEGAR ACCESO SI NO SE PUEDE VALIDAR
+                    contexto.Fail(
+                        "No se pudo validar la sesión.");
+                }
+            }
+        };
     });
 
 // SERVICIOS DE LA API

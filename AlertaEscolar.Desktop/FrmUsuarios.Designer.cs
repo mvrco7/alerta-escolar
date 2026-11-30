@@ -34,6 +34,7 @@
             btnNuevoUsuario = new Button();
             btnActualizar = new Button();
             btnVolver = new Button();
+            btnEliminarUsuario = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvUsuarios).BeginInit();
             SuspendLayout();
             // 
@@ -45,7 +46,7 @@
             lblTitulo.ForeColor = Color.MidnightBlue;
             lblTitulo.Location = new Point(30, 25);
             lblTitulo.Name = "lblTitulo";
-            lblTitulo.Size = new Size(401, 41);
+            lblTitulo.Size = new Size(328, 32);
             lblTitulo.TabIndex = 0;
             lblTitulo.Text = "Administración de usuarios";
             // 
@@ -56,7 +57,7 @@
             lblSubtitulo.ForeColor = Color.DimGray;
             lblSubtitulo.Location = new Point(30, 77);
             lblSubtitulo.Name = "lblSubtitulo";
-            lblSubtitulo.Size = new Size(340, 23);
+            lblSubtitulo.Size = new Size(275, 19);
             lblSubtitulo.TabIndex = 1;
             lblSubtitulo.Text = "Gestión de usuarios y permisos del sistema.";
             // 
@@ -123,12 +124,29 @@
             btnVolver.UseVisualStyleBackColor = false;
             btnVolver.Click += btnVolver_Click;
             // 
+            // btnEliminarUsuario
+            // 
+            btnEliminarUsuario.BackColor = Color.Firebrick;
+            btnEliminarUsuario.Cursor = Cursors.Hand;
+            btnEliminarUsuario.FlatStyle = FlatStyle.Flat;
+            btnEliminarUsuario.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            btnEliminarUsuario.ForeColor = SystemColors.ControlLightLight;
+            btnEliminarUsuario.Location = new Point(332, 585);
+            btnEliminarUsuario.Name = "btnEliminarUsuario";
+            btnEliminarUsuario.Size = new Size(160, 45);
+            btnEliminarUsuario.TabIndex = 6;
+            btnEliminarUsuario.TabStop = false;
+            btnEliminarUsuario.Text = "Eliminar usuario";
+            btnEliminarUsuario.UseVisualStyleBackColor = false;
+            btnEliminarUsuario.Click += btnEliminarUsuario_Click;
+            // 
             // FrmUsuarios
             // 
-            AutoScaleDimensions = new SizeF(9F, 23F);
+            AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
             ClientSize = new Size(1217, 751);
+            Controls.Add(btnEliminarUsuario);
             Controls.Add(btnVolver);
             Controls.Add(btnActualizar);
             Controls.Add(btnNuevoUsuario);
@@ -155,5 +173,6 @@
         private Button btnNuevoUsuario;
         private Button btnActualizar;
         private Button btnVolver;
+        private Button btnEliminarUsuario;
     }
 }
