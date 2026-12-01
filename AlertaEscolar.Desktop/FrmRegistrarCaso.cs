@@ -3,6 +3,7 @@ using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace AlertaEscolar.Desktop
@@ -38,11 +39,102 @@ namespace AlertaEscolar.Desktop
                 return;
             }
 
+            // VALIDAR NOMBRE DEL ESTUDIANTE
+            if (string.IsNullOrWhiteSpace(txtNombreEstudiante.Text))
+            {
+                MessageBox.Show(
+                    "Debe ingresar el nombre del estudiante.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtNombreEstudiante.Focus();
+                return;
+            }
+
+            // VALIDAR PRIMER APELLIDO
+            if (string.IsNullOrWhiteSpace(txtPrimerApellidoEstudiante.Text))
+            {
+                MessageBox.Show(
+                    "Debe ingresar el primer apellido del estudiante.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtPrimerApellidoEstudiante.Focus();
+                return;
+            }
+
             // VALIDAR DESCRIPCIÓN
             if (string.IsNullOrWhiteSpace(txtDescripcion.Text))
             {
                 MessageBox.Show(
                     "Debe ingresar una descripción del caso.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtDescripcion.Focus();
+                return;
+            }
+
+            // VALIDAR LONGITUD DEL TÍTULO
+            if (txtTituloCaso.Text.Trim().Length > 150)
+            {
+                MessageBox.Show(
+                    "El título admite hasta 150 caracteres.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtTituloCaso.Focus();
+                return;
+            }
+
+            // VALIDAR LONGITUD DEL NOMBRE
+            if (txtNombreEstudiante.Text.Trim().Length > 100)
+            {
+                MessageBox.Show(
+                    "El nombre admite hasta 100 caracteres.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtNombreEstudiante.Focus();
+                return;
+            }
+
+            // VALIDAR LONGITUD DEL PRIMER APELLIDO
+            if (txtPrimerApellidoEstudiante.Text.Trim().Length > 100)
+            {
+                MessageBox.Show(
+                    "El primer apellido admite hasta 100 caracteres.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtPrimerApellidoEstudiante.Focus();
+                return;
+            }
+
+            // VALIDAR LONGITUD DEL SEGUNDO APELLIDO
+            if (txtSegundoApellidoEstudiante.Text.Trim().Length > 100)
+            {
+                MessageBox.Show(
+                    "El segundo apellido admite hasta 100 caracteres.",
+                    "Alerta Escolar",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                txtSegundoApellidoEstudiante.Focus();
+                return;
+            }
+
+            // VALIDAR LONGITUD DE LA DESCRIPCIÓN
+            if (txtDescripcion.Text.Trim().Length > 2000)
+            {
+                MessageBox.Show(
+                    "La descripción admite hasta 2000 caracteres.",
                     "Alerta Escolar",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -68,6 +160,9 @@ namespace AlertaEscolar.Desktop
             var nuevoCaso = new
             {
                 Titulo = txtTituloCaso.Text.Trim(),
+                NombreEstudiante = txtNombreEstudiante.Text.Trim(),
+                PrimerApellidoEstudiante = txtPrimerApellidoEstudiante.Text.Trim(),
+                SegundoApellidoEstudiante = txtSegundoApellidoEstudiante.Text.Trim(),
                 Descripcion = txtDescripcion.Text.Trim(),
                 FechaRegistro = DateTime.UtcNow,
                 Estado = "Pendiente",
