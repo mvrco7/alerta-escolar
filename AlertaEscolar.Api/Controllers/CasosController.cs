@@ -87,22 +87,52 @@ namespace AlertaEscolar.Api.Controllers
                 return Forbid();
             }
 
+            // VALIDAR CAMPOS OBLIGATORIOS
             if (string.IsNullOrWhiteSpace(nuevoCaso.Titulo) ||
+                string.IsNullOrWhiteSpace(nuevoCaso.NombreEstudiante) ||
+                string.IsNullOrWhiteSpace(nuevoCaso.PrimerApellidoEstudiante) ||
                 string.IsNullOrWhiteSpace(nuevoCaso.Descripcion))
             {
                 return BadRequest(
-                    "El título y la descripción son obligatorios.");
+                    "El título, el nombre del estudiante, " +
+                    "el primer apellido y la descripción " +
+                    "son obligatorios.");
             }
 
-            nuevoCaso.Titulo = nuevoCaso.Titulo.Trim();
-            nuevoCaso.Descripcion = nuevoCaso.Descripcion.Trim();
+            // NORMALIZAR LOS DATOS INGRESADOS
+            nuevoCaso.Titulo =
+                nuevoCaso.Titulo.Trim();
 
+            nuevoCaso.NombreEstudiante =
+                nuevoCaso.NombreEstudiante.Trim();
+
+            nuevoCaso.PrimerApellidoEstudiante =
+                nuevoCaso.PrimerApellidoEstudiante.Trim();
+
+            nuevoCaso.SegundoApellidoEstudiante =
+                nuevoCaso.SegundoApellidoEstudiante?.Trim()
+                ?? string.Empty;
+
+            nuevoCaso.Descripcion =
+                nuevoCaso.Descripcion.Trim();
+
+            // VALIDAR LONGITUD DE TITULO Y DESCRIPCION
             if (nuevoCaso.Titulo.Length > 150 ||
                 nuevoCaso.Descripcion.Length > 2000)
             {
                 return BadRequest(
                     "El título admite hasta 150 caracteres y " +
                     "la descripción hasta 2000 caracteres.");
+            }
+
+            // VALIDAR LONGITUD DE LOS DATOS DEL ESTUDIANTE
+            if (nuevoCaso.NombreEstudiante.Length > 100 ||
+                nuevoCaso.PrimerApellidoEstudiante.Length > 100 ||
+                nuevoCaso.SegundoApellidoEstudiante.Length > 100)
+            {
+                return BadRequest(
+                    "El nombre y cada apellido del estudiante " +
+                    "admiten hasta 100 caracteres.");
             }
 
             nuevoCaso.Id = 0;

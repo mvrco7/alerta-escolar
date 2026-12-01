@@ -41,6 +41,18 @@ namespace AlertaEscolar.Api.Migrations.PostgreSQL
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("NombreEstudiante")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimerApellidoEstudiante")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SegundoApellidoEstudiante")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasColumnType("text");
